@@ -5,78 +5,89 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ollie: engines, tools and games</title>
 <meta name="description" content="Ollie is a student developer building a game engine, Linux tools and indie games under Purify Games.">
-<meta name="theme-color" content="#eef1ee">
+<meta name="theme-color" content="#e9ede9">
 <link rel="preload" href="/ifhf/fonts/SchibstedGrotesk.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:"Schibsted Grotesk";src:url(/ifhf/fonts/SchibstedGrotesk.woff2) format("woff2");font-weight:400 800;font-display:swap}
 @font-face{font-family:"JetBrains Mono";src:url(/ifhf/fonts/JetBrainsMono.woff2) format("woff2");font-weight:400 700;font-display:swap}
 :root{
-  --paper:#eef1ee; --ink:#14181c; --mute:#58626b; --rule:#cfd6d1; --accent:#2a44d4; --cell:#dde3de;
+  --S:26px;
+  --world:#e9ede9; --cell:#dce2dd; --panel:rgb(247 248 246 / .9); --ink:#121518; --mute:#56606a; --rule:#d3d9d4;
+  --load:#2a44d4; --unload:#e39a1c;
   --sans:"Schibsted Grotesk",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
 }
 @media (prefers-color-scheme:dark){
-  :root{--paper:#101418;--ink:#e7ece8;--mute:#9aa5ad;--rule:#26303a;--accent:#8a9cff;--cell:#1a2128}
+  :root{--world:#0e1216;--cell:#161c22;--panel:rgb(21 26 31 / .9);--ink:#e8ede9;--mute:#9aa5ad;--rule:#29323b;--load:#6f86ff;--unload:#f2b24a}
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:400 1.0625rem/1.6 var(--sans)}
+html{background:var(--world)}
+body{margin:0;color:var(--ink);font:400 1.0625rem/1.6 var(--sans);padding:var(--S) 0 calc(var(--S)*3)}
+#world{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none}
 a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:1px}
-a:hover{color:var(--accent);text-decoration-thickness:2px}
-:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:2px}
-code{font:500 .88em var(--mono)}
-.wrap{max-width:68rem;margin:0 auto;padding:0 clamp(1.1rem,4vw,2.5rem)}
+a:hover{color:var(--load);text-decoration-thickness:2px}
+:focus-visible{outline:3px solid var(--load);outline-offset:3px;border-radius:2px}
 
-.top{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;padding:1.5rem 0}
-.name{font-weight:800;font-size:1.25rem;letter-spacing:-.02em;text-decoration:none}
-.top nav{display:flex;gap:1.4rem;color:var(--mute)}
+.wrap{margin:0 auto;width:calc(100vw - var(--S)*2);max-width:calc(var(--S)*38)}
+/* chunks: opaque panels whose size is snapped to the grid by the script, so the world streams in around them */
+.chunk{background:var(--panel);border:2px solid var(--ink);padding:calc(var(--S) - 2px)}
+.chunk+.chunk,main>.chunk:first-child,footer.chunk{margin-top:calc(var(--S)*2)}
 
-/* the one loud thing: a world that streams in around your pointer */
-.world{position:relative;margin:0 calc(-1*clamp(1.1rem,4vw,2.5rem))}
-.world canvas{display:block;width:100%;height:clamp(11rem,26vw,17rem);touch-action:pan-y;cursor:crosshair}
-.world p{margin:.6rem clamp(1.1rem,4vw,2.5rem) 0;color:var(--mute);font-size:.88rem}
+.top{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding-block:0;height:calc(var(--S)*2)}
+.name{font-weight:800;font-size:1.2rem;letter-spacing:-.02em;text-decoration:none}
+.top nav{display:flex;gap:1.4rem}
 
-h1{font:800 clamp(2.6rem,7.4vw,5.6rem)/.96 var(--sans);letter-spacing:-.04em;margin:clamp(2rem,5vw,3.5rem) 0 0;max-width:13ch;text-wrap:balance}
-.lede{font-size:clamp(1.1rem,2.1vw,1.3rem);line-height:1.5;color:var(--mute);max-width:36rem;margin:1.3rem 0 0}
+.hero{padding-top:calc(var(--S)*2);padding-bottom:calc(var(--S)*2)}
+h1{font:800 clamp(2.7rem,8.4vw,6.4rem)/.92 var(--sans);letter-spacing:-.045em;margin:0;max-width:15ch;text-wrap:balance}
+.lede{font-size:clamp(1.1rem,2.1vw,1.3rem);line-height:1.5;color:var(--mute);max-width:36rem;margin:1.6rem 0 0}
+.hint{margin:1.2rem 0 0;font-size:.92rem;color:var(--mute);max-width:36rem}
+.hint b{color:var(--ink);font-weight:600}
 
-section{display:grid;grid-template-columns:11rem minmax(0,1fr);gap:1rem 2.5rem;padding:clamp(2.5rem,6vw,4rem) 0 0}
-h2{font:700 1.35rem/1.2 var(--sans);letter-spacing:-.02em;margin:0;padding-top:1.05rem}
-.list{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
-.list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.2rem 1.5rem;padding:1.05rem 0;border-bottom:1px solid var(--rule)}
-.list h3{margin:0;font:700 1.2rem/1.3 var(--sans);letter-spacing:-.01em}
+section.chunk{display:grid;grid-template-columns:calc(var(--S)*7) minmax(0,1fr);gap:1rem var(--S)}
+h2{font:800 clamp(1.6rem,3.2vw,2.2rem)/1 var(--sans);letter-spacing:-.03em;margin:0}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.15rem 1.5rem;padding:0 0 1.1rem;margin:0 0 1.1rem;border-bottom:1px solid var(--rule)}
+.list li:last-child{border:0;margin:0;padding:0}
+.list h3{margin:0;font:750 1.45rem/1.2 var(--sans);letter-spacing:-.02em}
 .list h3 a{text-decoration:none}
 .list h3 a:hover{text-decoration:underline}
 .list p{margin:0;grid-column:1;max-width:36rem;color:var(--mute)}
-.made{grid-column:2;grid-row:1;color:var(--mute);font-size:.9rem;white-space:nowrap;text-align:right}
-.links{grid-column:1/-1;display:flex;gap:1.2rem;flex-wrap:wrap;font-size:.92rem;margin-top:.2rem}
-.state{font-weight:500;font-size:.85rem;color:var(--accent);margin-left:.5rem}
+.made{grid-column:2;grid-row:1;color:var(--mute);font-size:.9rem;white-space:nowrap;text-align:right;align-self:baseline}
+.links{grid-column:1/-1;display:flex;gap:1.2rem;flex-wrap:wrap;font-size:.95rem;font-weight:550;margin-top:.25rem}
+.state{display:inline-block;vertical-align:.2em;margin-left:.6rem;padding:.05rem .45rem;font-size:.78rem;font-weight:600;letter-spacing:0;color:#fff;background:var(--load);border-radius:2px}
 
-footer{margin-top:clamp(4rem,9vw,6rem);padding:1.4rem 0 3rem;border-top:1px solid var(--rule);display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;color:var(--mute);font-size:.92rem}
-footer nav{display:flex;gap:1.4rem}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:.5rem 1rem;flex-wrap:wrap;color:var(--mute);font-size:.92rem}
+.foot nav{display:flex;gap:1.4rem}
+
+.hud{position:fixed;left:var(--S);bottom:calc(var(--S)*.6);font:500 .74rem/1 var(--mono);color:var(--mute);background:var(--world);padding:.3rem .45rem;pointer-events:none}
+.hud i{display:inline-block;width:.6rem;height:.6rem;margin:0 .3rem 0 .8rem;vertical-align:-.05rem;font-style:normal}
+.hud i:first-child{margin-left:0}
 
 @media (max-width:44rem){
-  section{grid-template-columns:1fr}
-  h2{padding:0}
+  section.chunk{grid-template-columns:1fr}
   .list li{grid-template-columns:1fr}
   .made{grid-column:1;grid-row:auto;text-align:left}
+  .top nav{gap:1rem}
+  .hud{display:none}
 }
+@media print{#world,.hud{display:none}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
+<canvas id="world" aria-hidden="true"></canvas>
+<div class="wrap" id="wrap">
+  <header class="chunk top">
     <a class="name" href="/">Ollie</a>
     <nav aria-label="Elsewhere"><a href="https://github.com/olliehaze">GitHub</a><a href="https://purify-games.itch.io/">itch.io</a></nav>
   </header>
 
   <main>
-    <div class="world">
-      <canvas id="world" aria-hidden="true"></canvas>
-      <p>Move your pointer over the grid: cells load around it and unload behind it, the way PAIGE streams a world.</p>
+    <div class="chunk hero">
+      <h1>I build engines, tools and games from the ground up.</h1>
+      <p class="lede">I'm a student developer who likes knowing how things work all the way down. I write mostly Rust, plus Python, GDScript, C and JavaScript, and I live on Linux, desktop and server.</p>
+      <p class="hint"><b>The background is a world.</b> Move your pointer or scroll, and cells load around you and unload behind you, the way my engine PAIGE streams a level.</p>
     </div>
 
-    <h1>I build engines, tools and games from the ground up.</h1>
-    <p class="lede">I'm a student developer who likes knowing how things work all the way down. I write mostly Rust, plus Python, GDScript, C and JavaScript, and I live on Linux, desktop and server.</p>
-
-    <section aria-labelledby="h-engine">
+    <section class="chunk" aria-labelledby="h-engine">
       <h2 id="h-engine">Engine</h2>
       <ul class="list">
         <li>
@@ -87,7 +98,7 @@ footer nav{display:flex;gap:1.4rem}
       </ul>
     </section>
 
-    <section aria-labelledby="h-tools">
+    <section class="chunk" aria-labelledby="h-tools">
       <h2 id="h-tools">Tools</h2>
       <ul class="list">
         <li>
@@ -117,7 +128,7 @@ footer nav{display:flex;gap:1.4rem}
       </ul>
     </section>
 
-    <section aria-labelledby="h-games">
+    <section class="chunk" aria-labelledby="h-games">
       <h2 id="h-games">Games</h2>
       <ul class="list">
         <li>
@@ -136,48 +147,73 @@ footer nav{display:flex;gap:1.4rem}
     </section>
   </main>
 
-  <footer>
+  <footer class="chunk foot">
     <span>Games are made under Purify Games.</span>
     <nav aria-label="Elsewhere"><a href="https://github.com/olliehaze">GitHub</a><a href="https://purify-games.itch.io/">itch.io</a></nav>
   </footer>
 </div>
+<div class="hud" id="hud" aria-hidden="true"></div>
 
 <script>
 (function(){
-  var c=document.getElementById("world"), g=c.getContext("2d");
-  var S=26, LOAD=4.2, KEEP=6.2;            // cell size in px; load and unload radii in cells
-  var src={x:.3,y:.55}, live=new Map(), raf=0, last=0;
+  var S=26, LOAD=5, KEEP=7.5;      // cell size in px; load radius and (larger) unload radius in cells
+  var c=document.getElementById("world"), g=c.getContext("2d"), wrap=document.getElementById("wrap"), hud=document.getElementById("hud");
+  var chunks=[].slice.call(document.querySelectorAll(".chunk"));
   var still=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
-  function size(){var r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;g.setTransform(d,0,0,d,0,0);if(still)settle();draw();}
-  // cells fade in when they enter the load radius and fade out once past the keep radius (hysteresis, like the engine)
+  var live=new Map();               // "x,y" in world cells -> {x,y,v,on}
+  var px=innerWidth*.72, py=innerHeight*.32, ox=0, vw=0, vh=0, raf=0, last=0, col={};
+
+  function colors(){var s=getComputedStyle(document.documentElement);["--cell","--load","--unload"].forEach(function(n){col[n]=s.getPropertyValue(n).trim()})}
+  // snap the column and every chunk to whole cells, so panel edges sit on grid lines
+  function layout(){
+    var w=document.documentElement.clientWidth;
+    wrap.style.width=Math.min(38,Math.floor((w-2*S)/S))*S+"px";
+    ox=((w-wrap.offsetWidth)/2)%S;
+    chunks.forEach(function(el){el.style.minHeight="";el.style.minHeight=Math.ceil(el.offsetHeight/S)*S+"px"});
+    var d=devicePixelRatio||1; vw=innerWidth; vh=innerHeight;
+    c.width=vw*d; c.height=vh*d; g.setTransform(d,0,0,d,0,0);
+  }
+  function src(){return {x:(px-ox)/S, y:(py+scrollY)/S}}
   function step(dt){
-    var r=c.getBoundingClientRect(),cx=src.x*r.width/S,cy=src.y*r.height/S,cols=Math.ceil(r.width/S),rows=Math.ceil(r.height/S),busy=false;
-    for(var y=0;y<rows;y++)for(var x=0;x<cols;x++){
-      var k=x+","+y,d=Math.hypot(x+.5-cx,y+.5-cy),v=live.get(k)||0,t=d<LOAD?1:d>KEEP?0:v>0?1:0;
-      if(t>v){v=Math.min(1,v+dt*.006);busy=true}else if(t<v){v=Math.max(0,v-dt*.0025);busy=true}
-      v?live.set(k,v):live.delete(k);
+    var s=src(), busy=false, R=Math.ceil(LOAD);
+    for(var y=Math.floor(s.y)-R;y<=Math.floor(s.y)+R;y++)for(var x=Math.floor(s.x)-R;x<=Math.floor(s.x)+R;x++){
+      var k=x+","+y; if(!live.has(k)&&Math.hypot(x+.5-s.x,y+.5-s.y)<LOAD)live.set(k,{x:x,y:y,v:0,on:true});
     }
+    live.forEach(function(cl,k){
+      var d=Math.hypot(cl.x+.5-s.x,cl.y+.5-s.y);
+      if(d<LOAD)cl.on=true; else if(d>KEEP)cl.on=false;   // hysteresis: in between, a cell keeps its state
+      var t=cl.on?1:0;
+      if(still)cl.v=t; else if(cl.v<t){cl.v=Math.min(1,cl.v+dt*.006);busy=true} else if(cl.v>t){cl.v=Math.max(0,cl.v-dt*.0011);busy=true}
+      if(!cl.on&&cl.v===0)live.delete(k);
+    });
     return busy;
   }
-  function settle(){for(var i=0;i<400&&step(50););}
   function draw(){
-    var r=c.getBoundingClientRect(),a=css("--accent"),cell=css("--cell");
-    g.clearRect(0,0,r.width,r.height);
-    for(var y=0;y*S<r.height;y++)for(var x=0;x*S<r.width;x++){
-      var v=live.get(x+","+y)||0;
-      g.globalAlpha=1;g.fillStyle=cell;g.fillRect(x*S+1,y*S+1,S-2,S-2);
-      if(v){g.globalAlpha=v*(.5+.5*Math.max(0,1-Math.hypot(x+.5-src.x*r.width/S,y+.5-src.y*r.height/S)/KEEP));g.fillStyle=a;g.fillRect(x*S+1,y*S+1,S-2,S-2)}
-    }
+    var s=src(), oy=-(scrollY%S), on=0, off=0;
+    g.clearRect(0,0,vw,vh); g.fillStyle=col["--cell"];
+    for(var y=oy;y<vh;y+=S)for(var x=ox-S;x<vw;x+=S)g.fillRect(x+1,y+1,S-2,S-2);
+    live.forEach(function(cl){
+      cl.on?on++:off++;
+      var X=cl.x*S+ox, Y=cl.y*S-scrollY; if(Y<-S||Y>vh)return;
+      var near=Math.max(0,1-Math.hypot(cl.x+.5-s.x,cl.y+.5-s.y)/KEEP);
+      g.globalAlpha=cl.v*(cl.on?.45+.55*near:.85); g.fillStyle=cl.on?col["--load"]:col["--unload"];
+      g.fillRect(X+1,Y+1,S-2,S-2);
+    });
     g.globalAlpha=1;
+    hud.innerHTML='<i style="background:'+col["--load"]+'"></i>'+on+' loaded<i style="background:'+col["--unload"]+'"></i>'+off+' unloading';
   }
-  function loop(t){var dt=last?Math.min(t-last,50):16;last=t;var busy=step(dt);draw();raf=busy?requestAnimationFrame(loop):(last=0,0)}
-  function kick(){if(still){settle();draw()}else if(!raf)raf=requestAnimationFrame(loop)}
-  function move(e){var r=c.getBoundingClientRect();src.x=(e.clientX-r.left)/r.width;src.y=(e.clientY-r.top)/r.height;kick()}
-  c.addEventListener("pointermove",move);c.addEventListener("pointerdown",move);
-  addEventListener("resize",size);
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
-  size();settle();draw();
+  function loop(t){var dt=last?Math.min(t-last,50):16;last=t;var busy=step(dt);draw();if(busy)raf=requestAnimationFrame(loop);else{raf=0;last=0}}
+  function kick(){if(!raf)raf=requestAnimationFrame(loop)}
+  function at(e){px=e.clientX;py=e.clientY;kick()}
+  addEventListener("pointermove",at,{passive:true});
+  addEventListener("pointerdown",at,{passive:true});
+  addEventListener("scroll",kick,{passive:true});
+  addEventListener("resize",function(){layout();kick()});
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change",function(){colors();kick()});
+  if(document.fonts)document.fonts.ready.then(function(){layout();kick()});
+  colors(); layout();
+  var r=wrap.getBoundingClientRect(); px=r.right+(vw-r.right)/2; py=vh*.28;   // start in the right margin, where it can be seen
+  step(1e4); draw();
 })();
 </script>
 </body>
